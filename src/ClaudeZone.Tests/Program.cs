@@ -43,6 +43,23 @@ internal static class Program
         Console.WriteLine($"=== {BuildInfo.Banner("离线回归测试套件")} ===");
 
         Run("[Desktop] Windows 用户目录路径长度限制和异常结果", TestProfilePath);
+        Run("[Setup] 升级只恢复仍有效且匹配的线路，拒绝目录外的同名程序", () =>
+        {
+            var now=DateTimeOffset.UtcNow;
+            var live=new LiveRouteSnapshot(true,true,true,"primary",18001,1,"192.0.2.1","192.0.2.1","JP",2,2,[],now,now.AddMinutes(1),null,"run");
+            var key=Upgrade.ResumeKey(live,"workspace","worker");
+            Assert(key==Upgrade.Fingerprint("workspace","worker","primary","192.0.2.1",18001),"valid connection");
+            foreach (var changed in new[]{ live with { Active=false },live with { GatewayRunning=false },live with { IsLeaseCurrentlyValid=false },
+                live with { LeaseExpiresUtc=now },live with { LastTripReason="manual" },live with { RunId=null },live with { MeasuredExitIPv4="192.0.2.2" } })
+                Assert(Upgrade.ResumeKey(changed,"workspace","worker")=="idle","unsafe reconnect");
+            Assert(Upgrade.ResumeKey(live,"another","worker")!=key && Upgrade.ResumeKey(live,"workspace","another")!=key &&
+                Upgrade.ResumeKey(live with { ListenPort=18002 },"workspace","worker")!=key,"wrong binding");
+            if (!OperatingSystem.IsWindows()) return;
+            const string app=@"app\ClaudeZone.App.exe";
+            Assert(Upgrade.InstalledVersion(Path.Combine(Upgrade.Root,"ClaudeZone-0.1.1",app),app)=="0.1.1","old installation");
+            foreach(var d in new[]{"ClaudeZone-0.1.1-copy","ClaudeZone-0.1.1\\nested","ClaudeZone-0.1.1\\..\\other","..\\ClaudeZone-0.1.1"})
+                Assert(Upgrade.InstalledVersion(Path.Combine(Upgrade.Root,d,app),app)==null,"unexpected executable");
+        });
         Run("[Setup] 安装目录不能用于共享或隔离", () =>
         {
             if (!OperatingSystem.IsWindows()) return;

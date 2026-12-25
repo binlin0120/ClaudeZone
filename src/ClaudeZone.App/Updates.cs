@@ -160,7 +160,20 @@ public partial class MainWindow
             UpdateDetail.Text="正在连接下载服务器…"; UpdateProgress.Value=0;
             var progress=new Progress<TransferStatus>(s=> { if(_updateTransfer==transfer) { PauseUpdate.IsEnabled=!s.Checking; UpdateDetail.Text=s.Summary; UpdateProgress.Value=s.Percent; } });
             var path=await GitHubUpdates.DownloadAsync(release,save.FileName,transfer.Token,progress,_updateControl);
-            UpdateState.Text="已校验。请在主账户停止线路后运行安装包，两个账户只需安装一次。\n"+path;
+            UpdateState.Text="安装包已校验。请在主账户运行一次，更新时会短暂断开线路。\n"+path;
+            if (IsWorkDesktop || release.Repository!=GitHubUpdates.OfficialRepository || !IsLoaded ||
+                MessageBox.Show(this,"安装包已校验，是否现在打开安装器？请先保存工作。更新会短暂断开线路，并尝试重新打开两个已登录账户中的 Zone。",
+                    "Claude Zone 更新",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes) return;
+            try
+            {
+                using var file=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read,81920,true);
+                if (file.Length!=release.Size || !Convert.ToHexString(await System.Security.Cryptography.SHA256.HashDataAsync(file,transfer.Token))
+                        .Equals(release.Digest,StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException("文件发生变化，请重新下载。");
+                if (!IsLoaded || transfer.IsCancellationRequested) return;
+                Process.Start(new ProcessStartInfo(path) { UseShellExecute=false,WorkingDirectory=System.Environment.SystemDirectory })?.Dispose();
+            }
+            catch (System.ComponentModel.Win32Exception) { UpdateState.Text="无法打开安装器。请在主账户手动运行：\n"+path; }
         }
         catch (OperationCanceledException) { UpdateState.Text=_updateTransfer?.IsCancellationRequested==true ? "已取消下载，临时文件已清除。" : "下载超时，请重试。"; }
         catch (Exception ex) { UpdateState.Text=ex is InvalidDataException ? ex.Message : "下载未完成，请检查网络和目录权限后重试。"; }

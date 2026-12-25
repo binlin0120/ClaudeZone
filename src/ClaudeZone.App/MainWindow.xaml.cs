@@ -1450,7 +1450,7 @@ public partial class MainWindow : Window
             }
 
             if (stopRevision != _stopRevision || !Bound || !IsLoaded || NeedsServiceUpdate) return;
-            if (automatic != null && (!CanResume(automatic) || routeId != automatic.Route.RouteId ||
+            if (automatic != null && (!UpdateAllowsResume(automatic) || !CanResume(automatic) || routeId != automatic.Route.RouteId ||
                 secretId != automatic.Route.SecretVaultId || route.ExpectedExitIPv4 != automatic.Route.ExpectedExitIPv4 ||
                 !SameEndpoints(automatic.Route,h1,h2) || port != automatic.Port)) return;
             if (automatic == null) { ForgetResume(); stopRevision = _stopRevision; }

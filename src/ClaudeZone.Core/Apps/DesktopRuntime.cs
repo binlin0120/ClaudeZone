@@ -62,7 +62,7 @@ public sealed record DesktopRuntime(string Source, string Root, Version Core, Ve
     public static int WindowResult(bool exited, bool visible, bool timedOut) =>
         exited ? 11 : visible ? 0 : timedOut ? 12 : -1;
 
-    public static int Launch(string packageRoot, bool checkOnly, string[]? setup = null)
+    public static int Launch(string packageRoot, bool checkOnly, string[]? setup = null, string[]? afterUpdate = null)
     {
         var runtime = Select(Candidates(packageRoot));
         if (runtime == null)
@@ -75,7 +75,12 @@ public sealed record DesktopRuntime(string Source, string Root, Version Core, Ve
         if (!File.Exists(app) || !File.Exists(Path.ChangeExtension(app, ".dll"))) return 11;
         if (checkOnly) return 0;
         var psi = new ProcessStartInfo(app) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(app)! };
-        if (setup != null)
+        if (afterUpdate != null)
+        {
+            psi.ArgumentList.Add("--after-update");
+            foreach (var arg in afterUpdate) psi.ArgumentList.Add(arg);
+        }
+        else if (setup != null)
         {
             psi.ArgumentList.Add("--configure");
             foreach (var arg in setup) psi.ArgumentList.Add(arg);

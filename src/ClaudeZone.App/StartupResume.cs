@@ -12,6 +12,21 @@ public partial class MainWindow
 {
     private const string ResumeMarker = ":zone-resume:";
     private bool _resumeHandoff;
+    private bool UpdateAllowsResume(ResumeChoice? saved)
+    {
+        var args = System.Environment.GetCommandLineArgs();
+        if (args.Length < 2 || args[1] != "--after-update") return true;
+        if (args is [_,_,var pid,var key] && int.TryParse(pid,out int service) && service>0 &&
+            Elevated() && Bound && _lastServiceStatus?.ServerProcessId==service && saved!=null &&
+            key == ClaudeZone.Core.Apps.Upgrade.Fingerprint(saved.Setup.Workspace,saved.Worker,
+                saved.Route.RouteId,saved.Route.ExpectedExitIPv4!,saved.Port)) return true;
+        if (args is [_,_,_,not "idle"] && Elevated())
+        {
+            RouteValidationOutput.Text="更新完成，未找到与之前一致的线路。请确认节点后点击“连接并验证”。";
+            ShowPage(2);
+        }
+        return false;
+    }
     private int _stopRevision;
     private sealed record ResumeChoice(SetupChoice Setup, string Owner, string Worker, SavedRouteRecord Route, ushort Port);
     private string ResumePath => Path.Combine(_appDataDir,"verified-startup.json");
@@ -69,7 +84,7 @@ public partial class MainWindow
     {
         if (_knownWorkDesktop || _deploying || _connecting || _selectedMode == WorkspaceMode.SingleAccountSoft ||
             !IsLoaded || _serviceGatewayRunning || _lastServiceStatus?.LiveRoute.Active == true || NeedsServiceUpdate ||
-            ReadResume() is not { } saved) return false;
+            !UpdateAllowsResume(ReadResume()) || ReadResume() is not { } saved) return false;
         try
         {
             if (WindowsAccountManager.InspectAccount(saved.Setup.User).Sid != saved.Worker) return false;
@@ -80,7 +95,7 @@ public partial class MainWindow
                 if (!IsLoaded || _monitorLifetime.IsCancellationRequested) return true;
                 if (!Bound || !Elevated()) { if (!_deploying) ShowPage(1); return false; }
             }
-            if (revision != _stopRevision || !CanResume(saved) || _connecting || _deploying || !string.IsNullOrEmpty(FirstHopBox.Text)) return false;
+            if (revision != _stopRevision || !CanResume(saved) || !UpdateAllowsResume(saved) || _connecting || _deploying || !string.IsNullOrEmpty(FirstHopBox.Text)) return false;
             RefreshSavedRoutesList();
             var index = _displayedRoutes.IndexOf(saved.Route);
             if (index < 0) return false;

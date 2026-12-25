@@ -69,6 +69,19 @@ internal static class Program
                 [sid, workspace, user, folder, restrictions, mode, ticket, bounds]); }
             catch (Exception) { return 11; }
         }
+        if (args is ["desktop-refresh", var workerSid, var session])
+        {
+            using var caller = WindowsIdentity.GetCurrent();
+            using var self = Process.GetCurrentProcess();
+            if (caller.User?.Value != workerSid || self.SessionId.ToString()!=session || self.SessionId==0 ||
+                new WindowsPrincipal(caller).IsInRole(WindowsBuiltInRole.Administrator)) return 8;
+            try
+            {
+                if (!Core.Apps.Upgrade.CloseLocalWindows()) return 12;
+                return Core.Apps.DesktopRuntime.Launch(AppContext.BaseDirectory,false,afterUpdate:["0","idle"]);
+            }
+            catch (Exception) { return 11; }
+        }
         if (args is ["desktop-check"] or ["desktop-launch"])
         {
             try { return ClaudeZone.Core.Apps.DesktopRuntime.Launch(AppContext.BaseDirectory, args[0] == "desktop-check"); }

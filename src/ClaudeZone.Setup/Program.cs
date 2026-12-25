@@ -24,7 +24,7 @@ internal static class Program
     [STAThread]
     static int Main(string[] args)
     {
-        bool dialog = args.Length == 0 || args is ["--confirmed"];
+        bool dialog = args.Length == 0 || args is ["--confirmed",_];
         bool machine = dialog || args is ["--install-machine"] or ["--verify-machine"];
         bool verifyOnly = args is ["--verify-machine"] or ["--verify", _];
         try
@@ -35,21 +35,27 @@ internal static class Program
             if (!machine && (parent+"\\").StartsWith(root+"\\",StringComparison.OrdinalIgnoreCase)) return 2;
             var version = Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0];
             string target = Path.Combine(parent,"ClaudeZone-"+version);
+            bool upgrade = dialog && UpdateSession.IsUpgrade(parent,target);
             bool limited = dialog && WindowsEditionChecker.InspectCurrentHost().IsSingleLanguageLocked;
             if (args.Length==0)
             {
                 string notice = limited ? "\n\n当前 Windows 是单语言版。可以安装程序，但不能部署双账户独立环境。" : "";
+                if (upgrade) notice += "\n\n更新时会自动关闭两个账户的 Zone 窗口，短暂断开线路，再打开新版并尝试恢复已验证的连接。请先保存工作，等待下载等任务完成。无需注销或重启电脑。";
                 if (MessageBoxW(0,$"安装到：\n{target}\n\n只需在主账户安装一次。安装器会自动创建或修复桌面和开始菜单中的 Claude Zone 快捷方式。{notice}\n\n现在安装吗？",$"Claude Zone {version}",limited ? 0x134u : 0x124u) != 6) return 3;
             }
             using var user=WindowsIdentity.GetCurrent();
             if (machine && !verifyOnly && !new WindowsPrincipal(user).IsInRole(WindowsBuiltInRole.Administrator))
             {
                 if (args.Length!=0) return 5;
-                using var elevated=Process.Start(new ProcessStartInfo(Environment.ProcessPath!,"--confirmed")
+                using var elevated=Process.Start(new ProcessStartInfo(Environment.ProcessPath!,"--confirmed "+user.User!.Value)
                     {UseShellExecute=true,Verb="runas",WorkingDirectory=Environment.SystemDirectory})!;
                 elevated.WaitForExit();
                 return elevated.ExitCode;
             }
+            if (args is ["--confirmed",var origin] && origin!=user.User?.Value)
+                throw new IOException("请使用原主账户确认安装，不要换用其他账户授权。");
+            if (machine) { CheckParents(target); CheckRoot(parent,verifyOnly); }
+            using var installLock = machine && !verifyOnly ? new FileStream(Path.Combine(parent,".install.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None,1,FileOptions.DeleteOnClose) : null;
             using var package = Assembly.GetExecutingAssembly().GetManifestResourceStream("package.zip")!;
             var expected = Assembly.GetExecutingAssembly().GetCustomAttributes<AssemblyMetadataAttribute>().Single(m=>m.Key=="PackageHash").Value;
             if (Convert.ToHexString(SHA256.HashData(package)) != expected) throw new InvalidDataException("内置压缩包校验失败。");
@@ -62,7 +68,9 @@ internal static class Program
             using (var stream = manifest.Open()) files.Add(Manifest,Convert.ToHexString(SHA256.HashData(stream)));
             if (files.Count != zip.Entries.Count || !files.ContainsKey("ClaudeZone.Cli.exe") || !files.ContainsKey("使用说明.txt")) throw new InvalidDataException("文件集错误。");
             CheckParents(target);
-            if (machine) CheckRoot(parent,verifyOnly);
+            if (machine && !verifyOnly && Directory.EnumerateDirectories(parent,"ClaudeZone-*").Any(d=>
+                Version.TryParse(Path.GetFileName(d)["ClaudeZone-".Length..],out var installed) && installed>Version.Parse(version) && File.Exists(Path.Combine(d,"ClaudeZone.Cli.exe"))))
+                throw new IOException("本机已安装更高版本，请从桌面打开新版。");
             if (Directory.Exists(target) || verifyOnly) Verify(target,files);
             else
             {
@@ -101,6 +109,12 @@ internal static class Program
                     if (!Directory.EnumerateFileSystemEntries(stage).Any()) Directory.Delete(stage,false);
                     throw;
                 }
+            }
+            if (upgrade)
+            {
+                var result=UpdateSession.Switch(target,()=>InstallLinks(target));
+                MessageBoxW(0,result+"\n\n安装位置："+target,"Claude Zone 更新",0x40);
+                return 0;
             }
             if (machine && !verifyOnly) InstallLinks(target);
             if (machine && verifyOnly) VerifyLinks(target);
