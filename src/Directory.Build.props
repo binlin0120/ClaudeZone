@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <!-- Unified version & reproducible build metadata across all .NET projects (CZ-36, CZ-41) -->
+    <Version>0.1.2</Version>
+    <AssemblyVersion>0.1.2.0</AssemblyVersion>
+    <FileVersion>0.1.2.0</FileVersion>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(SourceRevisionId)' != ''">true</ContinuousIntegrationBuild>
+    <IncludeSourceRevisionInInformationalVersion>true</IncludeSourceRevisionInInformationalVersion>
+    <Product>Claude Zone</Product>
+    <Company>ClaudeZone Independent Workspace</Company>
+  </PropertyGroup>
+</Project>

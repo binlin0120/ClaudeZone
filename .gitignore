@@ -1,0 +1,20 @@
+# Build outputs & local D-drive caches
+bin/
+obj/
+.cache/
+dist/
+*.user
+*.suo
+*.log
+*.tmp
+
+# Visual Studio / Rider / VSCode
+.vs/
+.idea/
+.vscode/
+
+# Runtime state & secrets (never commit!)
+*.dpapi
+*.secret
+*.key
+/diagnostics/

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ClaudeZone.Core\ClaudeZone.Core.csproj" />
+    <Compile Include="..\ClaudeZone.App\WicEvidence.cs" Link="WicEvidence.cs" />
+  </ItemGroup>
+</Project>

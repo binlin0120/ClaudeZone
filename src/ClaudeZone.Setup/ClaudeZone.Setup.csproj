@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <ApplicationIcon>../ClaudeZone.App/Brand/ClaudeZone.ico</ApplicationIcon>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <DebugType>none</DebugType>
+    <PackageZip Condition="'$(PackageZip)' == ''">../../dist/ClaudeZone-$(Version)-win-x64.zip</PackageZip>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../ClaudeZone.Core/ClaudeZone.Core.csproj" />
+    <EmbeddedResource Include="$(PackageZip)" LogicalName="package.zip" />
+    <AssemblyMetadata Include="PackageHash" Value="$(PackageHash)" />
+  </ItemGroup>
+</Project>

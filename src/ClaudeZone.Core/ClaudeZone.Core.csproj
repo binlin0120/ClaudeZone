@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>ClaudeZone.Core</AssemblyName>
+    <RootNamespace>ClaudeZone.Core</RootNamespace>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup><InternalsVisibleTo Include="ClaudeZone.Tests" /></ItemGroup>
+  <ItemGroup><PackageReference Include="YamlDotNet" Version="18.1.2" /></ItemGroup>
+</Project>

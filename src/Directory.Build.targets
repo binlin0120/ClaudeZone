@@ -1,0 +1,8 @@
+<Project>
+  <Target Name="RemoveUnusedRuntimePacks" BeforeTargets="ProcessFrameworkReferences">
+    <ItemGroup>
+      <KnownFrameworkReference Remove="Microsoft.WindowsDesktop.App" Condition="'$(UseWPF)' != 'true' and '$(UseWindowsForms)' != 'true'" />
+      <KnownFrameworkReference Remove="Microsoft.AspNetCore.App" />
+    </ItemGroup>
+  </Target>
+</Project>
